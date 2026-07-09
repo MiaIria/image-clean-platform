@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图片清洗标注平台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --text: #17202a;
+      --muted: #657282;
+      --line: #d9e0e7;
+      --primary: #1769e0;
+      --primary-weak: #e8f1ff;
+      --danger: #b42318;
+      --ok: #138a43;
+      --warn: #9a6700;
+      --image-bg: #20242a;
+      --shadow: 0 10px 24px rgba(22, 32, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      padding: 9px 13px;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-weak);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #0f5bc6;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .topbar {
+      display: grid;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      z-index: 2;
+    }
+
+    .topline,
+    .toolbar,
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 18px;
+      margin-right: auto;
+    }
+
+    .file-picker {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .file-picker input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      padding: 5px 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill strong {
+      color: var(--text);
+      margin-left: 4px;
+    }
+
+    .pill.label-positive strong {
+      color: var(--ok);
+    }
+
+    .pill.label-negative strong {
+      color: var(--danger);
+    }
+
+    .pill.label-other strong {
+      color: var(--warn);
+    }
+
+    .toolbar input[type="number"] {
+      width: 100px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 16px;
+    }
+
+    .viewer {
+      min-height: 0;
+      border-radius: 8px;
+      background: var(--image-bg);
+      border: 1px solid #12151a;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .viewer img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .empty {
+      color: #d7dde5;
+      text-align: center;
+      padding: 24px;
+      line-height: 1.8;
+    }
+
+    .filename {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+    }
+
+    .key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    kbd {
+      min-width: 28px;
+      border: 1px solid #b9c3cf;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      padding: 3px 7px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(17, 24, 39, 0.62);
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .dialog {
+      width: min(460px, 100%);
+      border-radius: 8px;
+      background: #fff;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    .dialog p {
+      margin: 8px 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .progress {
+      height: 12px;
+      border-radius: 999px;
+      background: #e8edf2;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.15s ease;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: none;
+      max-width: min(560px, calc(100vw - 24px));
+      border-radius: 8px;
+      background: #17202a;
+      color: #fff;
+      padding: 10px 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+      line-height: 1.5;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        padding: 12px;
+      }
+
+      .workspace {
+        padding: 10px;
+      }
+
+      .toolbar button,
+      .file-picker {
+        width: 100%;
+      }
+
+      .toolbar input[type="number"] {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="topline">
+        <div class="brand">图片清洗标注平台</div>
+        <label class="file-picker">
+          选择图片文件夹
+          <input id="folderInput" type="file" webkitdirectory multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+        </label>
+      </div>
+
+      <div class="stats">
+        <span class="pill">当前 <strong id="currentStat">0 / 0</strong></span>
+        <span class="pill">已标注 <strong id="markedStat">0</strong></span>
+        <span class="pill">未标注 <strong id="unmarkedStat">0</strong></span>
+        <span class="pill label-positive">正样本 <strong id="positiveStat">0</strong></span>
+        <span class="pill label-negative">负样本 <strong id="negativeStat">0</strong></span>
+        <span class="pill label-other">保留 <strong id="otherStat">0</strong></span>
+        <span class="pill">当前标签 <strong id="labelStat">未标注</strong></span>
+      </div>
+
+      <div class="toolbar">
+        <button id="exportAllBtn" type="button">导出全部分类.zip</button>
+        <button id="exportPositiveBtn" type="button">导出正样本.zip</button>
+        <button id="exportNegativeBtn" type="button">导出负样本.zip</button>
+        <button id="exportOtherBtn" type="button">导出保留.zip</button>
+        <button id="exportUnmarkedBtn" type="button">导出未标注.zip</button>
+        <input id="jumpInput" type="number" min="1" placeholder="输入序号">
+        <button id="jumpBtn" type="button">跳转</button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="viewer" id="viewer">
+        <div class="empty" id="emptyState">
+          请选择一个图片文件夹开始标注。<br>
+          支持 jpg、jpeg、png，图片只在本地浏览器中处理。
+        </div>
+        <img id="imageView" alt="当前图片" hidden>
+        <div class="filename" id="fileName" hidden></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="key"><kbd>T</kbd>正样本</span>
+      <span class="key"><kbd>F</kbd>负样本</span>
+      <span class="key"><kbd>R</kbd>保留</span>
+      <span class="key"><kbd>←</kbd>上一张</span>
+      <span class="key"><kbd>→</kbd>下一张</span>
+      <span class="pill">标注后自动跳到下一张</span>
+    </footer>
+  </main>
+
+  <div class="overlay" id="exportOverlay">
+    <div class="dialog">
+      <h2 id="exportTitle">正在导出</h2>
+      <p id="exportMessage">请勿切换页面或点击其他操作，避免导出失败。</p>
+      <div class="progress"><span id="progressBar"></span></div>
+      <p id="progressText">准备中...</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LABELS = {
+      positive: { text: "正样本", key: "T" },
+      negative: { text: "负样本", key: "F" },
+      other: { text: "保留", key: "R" },
+      unmarked: { text: "未标注" }
+    };
+
+    const STORAGE_KEY = "image-cleaning-labeler-v1";
+    const IMAGE_PATTERN = /\.(jpe?g|png)$/i;
+    const IMPORT_BATCH_SIZE = 1000;
+    const FILE_SORTER = new Intl.Collator("zh-CN", { numeric: true }).compare;
+
+    const state = {
+      files: [],
+      labels: {},
+      exportedIds: {},
+      currentIndex: 0,
+      imageUrl: "",
+      isImporting: false,
+      isExporting: false
+    };
+
+    const el = {
+      folderInput: document.getElementById("folderInput"),
+      imageView: document.getElementById("imageView"),
+      emptyState: document.getElementById("emptyState"),
+      fileName: document.getElementById("fileName"),
+      currentStat: document.getElementById("currentStat"),
+      markedStat: document.getElementById("markedStat"),
+      unmarkedStat: document.getElementById("unmarkedStat"),
+      positiveStat: document.getElementById("positiveStat"),
+      negativeStat: document.getElementById("negativeStat"),
+      otherStat: document.getElementById("otherStat"),
+      labelStat: document.getElementById("labelStat"),
+      exportAllBtn: document.getElementById("exportAllBtn"),
+      exportPositiveBtn: document.getElementById("exportPositiveBtn"),
+      exportNegativeBtn: document.getElementById("exportNegativeBtn"),
+      exportOtherBtn: document.getElementById("exportOtherBtn"),
+      exportUnmarkedBtn: document.getElementById("exportUnmarkedBtn"),
+      jumpInput: document.getElementById("jumpInput"),
+      jumpBtn: document.getElementById("jumpBtn"),
+      exportOverlay: document.getElementById("exportOverlay"),
+      exportTitle: document.getElementById("exportTitle"),
+      exportMessage: document.getElementById("exportMessage"),
+      progressBar: document.getElementById("progressBar"),
+      progressText: document.getElementById("progressText"),
+      toast: document.getElementById("toast")
+    };
+
+    function fileId(file) {
+      return file.webkitRelativePath || file.name;
+    }
+
+    function isExported(file) {
+      return Boolean(state.exportedIds[fileId(file)]);
+    }
+
+    function basename(file) {
+      return file.name || fileId(file).split(/[\\/]/).pop();
+    }
+
+    function loadSavedState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        state.labels = saved.labels && typeof saved.labels === "object" ? saved.labels : {};
+        state.exportedIds = saved.exportedIds && typeof saved.exportedIds === "object" ? saved.exportedIds : {};
+        state.currentIndex = Number.isInteger(saved.currentIndex) ? saved.currentIndex : 0;
+      } catch {
+        state.labels = {};
+        state.exportedIds = {};
+        state.currentIndex = 0;
+      }
+    }
+
+    function saveState() {
+      const payload = {
+        labels: state.labels,
+        exportedIds: state.exportedIds,
+        currentIndex: state.currentIndex,
+        savedAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => el.toast.classList.remove("show"), 2600);
+    }
+
+    function setControlsDisabled(disabled) {
+      el.folderInput.disabled = disabled;
+      el.exportAllBtn.disabled = disabled;
+      el.exportPositiveBtn.disabled = disabled;
+      el.exportNegativeBtn.disabled = disabled;
+      el.exportOtherBtn.disabled = disabled;
+      el.exportUnmarkedBtn.disabled = disabled;
+      el.jumpInput.disabled = disabled;
+      el.jumpBtn.disabled = disabled;
+    }
+
+    function waitForBrowser() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    function cleanupLabelsForCurrentFiles() {
+      const validIds = new Set(state.files.map(fileId));
+      for (const id of Object.keys(state.labels)) {
+        if (!validIds.has(id)) {
+          delete state.labels[id];
+        }
+      }
+    }
+
+    function removeExportedFiles(files) {
+      const exportedNow = new Set(files.map(fileId));
+      for (const id of exportedNow) {
+        state.exportedIds[id] = true;
+        delete state.labels[id];
+      }
+      state.files = state.files.filter(file => !exportedNow.has(fileId(file)));
+      if (state.currentIndex >= state.files.length) {
+        state.currentIndex = Math.max(state.files.length - 1, 0);
+      }
+    }
+
+    async function selectFolder(event) {
+      if (state.isImporting || state.isExporting) return;
+
+      const files = Array.from(event.target.files || []);
+      const total = files.length;
+      const allImages = [];
+      let exportedCount = 0;
+
+      state.isImporting = true;
+      setControlsDisabled(true);
+      el.exportOverlay.classList.add("show");
+      el.exportTitle.textContent = "正在读取图片文件夹";
+      el.exportMessage.textContent = "正在分批读取文件列表，请稍等。图片仍只在本地浏览器中处理。";
+      updateExportProgress(0, total, "");
+
+      try {
+        for (let start = 0; start < total; start += IMPORT_BATCH_SIZE) {
+          const batch = files.slice(start, start + IMPORT_BATCH_SIZE);
+          for (const file of batch) {
+            if (!IMAGE_PATTERN.test(file.name)) continue;
+            if (isExported(file)) {
+              exportedCount += 1;
+            } else {
+              allImages.push(file);
+            }
+          }
+          updateExportProgress(Math.min(start + batch.length, total), total, "");
+          await waitForBrowser();
+        }
+
+        el.exportTitle.textContent = "正在整理图片顺序";
+        el.exportMessage.textContent = "正在按文件名顺序整理图片，请稍等。";
+        allImages.sort((a, b) => FILE_SORTER(fileId(a), fileId(b)));
+        await waitForBrowser();
+
+        state.files = allImages;
+        cleanupLabelsForCurrentFiles();
+        if (state.currentIndex >= state.files.length) {
+          state.currentIndex = 0;
+        }
+        saveState();
+        render();
+
+        if (!allImages.length) {
+          showToast(exportedCount ? "该文件夹中的图片此前已全部导出。" : "没有找到 jpg、jpeg 或 png 图片。");
+        } else {
+          showToast(exportedCount ? `已读取 ${allImages.length} 张图片，已过滤 ${exportedCount} 张导出过的图片。` : `已读取 ${allImages.length} 张图片。`);
+        }
+      } finally {
+        state.isImporting = false;
+        setControlsDisabled(false);
+        el.exportOverlay.classList.remove("show");
+        updateExportProgress(0, 0, "");
+      }
+    }
+
+    function currentFile() {
+      return state.files[state.currentIndex] || null;
+    }
+
+    function currentLabelKey() {
+      const file = currentFile();
+      return file ? state.labels[fileId(file)] : "";
+    }
+
+    function renderImage() {
+      const file = currentFile();
+
+      if (state.imageUrl) {
+        URL.revokeObjectURL(state.imageUrl);
+        state.imageUrl = "";
+      }
+
+      if (!file) {
+        el.imageView.hidden = true;
+        el.fileName.hidden = true;
+        el.emptyState.hidden = false;
+        return;
+      }
+
+      state.imageUrl = URL.createObjectURL(file);
+      el.imageView.src = state.imageUrl;
+      el.imageView.hidden = false;
+      el.emptyState.hidden = true;
+      el.fileName.hidden = false;
+      el.fileName.textContent = `${state.currentIndex + 1}. ${basename(file)}`;
+    }
+
+    function countLabels() {
+      const counts = { positive: 0, negative: 0, other: 0 };
+      for (const file of state.files) {
+        const label = state.labels[fileId(file)];
+        if (label && counts[label] !== undefined) {
+          counts[label] += 1;
+        }
+      }
+      return counts;
+    }
+
+    function renderStats() {
+      const total = state.files.length;
+      const counts = countLabels();
+      const marked = counts.positive + counts.negative + counts.other;
+      const label = currentLabelKey();
+
+      el.currentStat.textContent = total ? `${state.currentIndex + 1} / ${total}` : "0 / 0";
+      el.markedStat.textContent = marked;
+      el.unmarkedStat.textContent = Math.max(total - marked, 0);
+      el.positiveStat.textContent = counts.positive;
+      el.negativeStat.textContent = counts.negative;
+      el.otherStat.textContent = counts.other;
+      el.labelStat.textContent = label ? LABELS[label].text : "未标注";
+    }
+
+    function render() {
+      renderImage();
+      renderStats();
+    }
+
+    function move(delta) {
+      if (!state.files.length || state.isImporting || state.isExporting) return;
+      const nextIndex = state.currentIndex + delta;
+      if (nextIndex < 0 || nextIndex >= state.files.length) return;
+      state.currentIndex = nextIndex;
+      saveState();
+      render();
+    }
+
+    function mark(label) {
+      if (!state.files.length || state.isImporting || state.isExporting) return;
+      const file = currentFile();
+      state.labels[fileId(file)] = label;
+      if (state.currentIndex < state.files.length - 1) {
+        state.currentIndex += 1;
+      }
+      saveState();
+      render();
+    }
+
+    function jumpToInput() {
+      if (!state.files.length || state.isImporting || state.isExporting) return;
+      const target = Number(el.jumpInput.value);
+      if (!Number.isInteger(target) || target < 1 || target > state.files.length) {
+        showToast(`请输入 1 到 ${state.files.length} 之间的序号。`);
+        return;
+      }
+      state.currentIndex = target - 1;
+      el.jumpInput.value = "";
+      saveState();
+      render();
+    }
+
+    function filesForExport(label) {
+      return state.files.filter(file => {
+        const marked = state.labels[fileId(file)];
+        if (label === "unmarked") {
+          return !marked;
+        }
+        return label ? marked === label : Boolean(marked);
+      });
+    }
+
+    function zipPathFor(file, labelOverride) {
+      const label = labelOverride || state.labels[fileId(file)];
+      return `${LABELS[label].text}/${basename(file)}`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function updateExportProgress(done, total, name) {
+      const percent = total ? Math.round((done / total) * 100) : 0;
+      el.progressBar.style.width = `${percent}%`;
+      el.progressText.textContent = `正在打包：${done} / ${total}${name ? `（${name}）` : ""}`;
+    }
+
+    async function exportZip(label) {
+      if (state.isImporting || state.isExporting) return;
+      if (!state.files.length) {
+        showToast("请先选择图片文件夹。");
+        return;
+      }
+
+      const targetFiles = filesForExport(label);
+      if (!targetFiles.length) {
+        showToast(label ? `${LABELS[label].text}暂无图片。` : "暂无已标注图片。");
+        return;
+      }
+
+      const filename = label ? `${LABELS[label].text}.zip` : "全部分类.zip";
+      state.isExporting = true;
+      setControlsDisabled(true);
+      el.exportOverlay.classList.add("show");
+      el.exportTitle.textContent = `正在导出 ${filename}`;
+      el.exportMessage.textContent = "请勿切换页面或点击其他操作，避免导出失败。大批量图片可能需要较长时间。";
+      updateExportProgress(0, targetFiles.length, "");
+
+      try {
+        const blob = await createZip(targetFiles.map(file => ({
+          file,
+          path: zipPathFor(file, label)
+        })), (done, total, currentName) => {
+          updateExportProgress(done, total, currentName);
+        });
+
+        el.exportTitle.textContent = "导出完成";
+        el.exportMessage.textContent = "浏览器即将下载压缩包。";
+        updateExportProgress(targetFiles.length, targetFiles.length, "");
+        downloadBlob(blob, filename);
+        removeExportedFiles(targetFiles);
+        saveState();
+        render();
+        showToast(`${filename} 已生成，已从当前任务中过滤 ${targetFiles.length} 张图片。`);
+      } catch (error) {
+        console.error(error);
+        showToast("导出失败，建议改用单标签 zip 或减少本次导出数量。");
+      } finally {
+        setTimeout(() => {
+          state.isExporting = false;
+          setControlsDisabled(false);
+          el.exportOverlay.classList.remove("show");
+        }, 600);
+      }
+    }
+
+    function buildCrcTable() {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i += 1) {
+        let c = i;
+        for (let k = 0; k < 8; k += 1) {
+          c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    }
+
+    const CRC_TABLE = buildCrcTable();
+
+    function crc32Update(crc, chunk) {
+      let value = crc ^ -1;
+      for (let i = 0; i < chunk.length; i += 1) {
+        value = CRC_TABLE[(value ^ chunk[i]) & 0xff] ^ (value >>> 8);
+      }
+      return (value ^ -1) >>> 0;
+    }
+
+    async function crc32File(file) {
+      let crc = 0;
+      if (file.stream) {
+        const reader = file.stream().getReader();
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          crc = crc32Update(crc, value);
+        }
+        return crc >>> 0;
+      }
+
+      const chunkSize = 1024 * 1024;
+      for (let offset = 0; offset < file.size; offset += chunkSize) {
+        const chunk = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());
+        crc = crc32Update(crc, chunk);
+      }
+      return crc >>> 0;
+    }
+
+    function dosDateTime(date) {
+      const year = Math.max(date.getFullYear(), 1980);
+      const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+      const day = (year - 1980) << 9 | ((date.getMonth() + 1) << 5) | date.getDate();
+      return { time, day };
+    }
+
+    function writer(size) {
+      const buffer = new ArrayBuffer(size);
+      const view = new DataView(buffer);
+      let offset = 0;
+      return {
+        u16(value) {
+          view.setUint16(offset, value, true);
+          offset += 2;
+        },
+        u32(value) {
+          view.setUint32(offset, value >>> 0, true);
+          offset += 4;
+        },
+        u64(value) {
+          let big = BigInt(value);
+          view.setUint32(offset, Number(big & 0xffffffffn), true);
+          view.setUint32(offset + 4, Number((big >> 32n) & 0xffffffffn), true);
+          offset += 8;
+        },
+        bytes(value) {
+          new Uint8Array(buffer, offset, value.length).set(value);
+          offset += value.length;
+        },
+        buffer
+      };
+    }
+
+    function zip64Extra(values) {
+      const w = writer(4 + values.length * 8);
+      w.u16(0x0001);
+      w.u16(values.length * 8);
+      for (const value of values) {
+        w.u64(value);
+      }
+      return new Uint8Array(w.buffer);
+    }
+
+    function localHeader(nameBytes, file) {
+      const date = dosDateTime(new Date(file.lastModified || Date.now()));
+      const extra = zip64Extra([BigInt(file.size), BigInt(file.size)]);
+      const w = writer(30 + nameBytes.length + extra.length);
+      w.u32(0x04034b50);
+      w.u16(45);
+      w.u16(0x0808);
+      w.u16(0);
+      w.u16(date.time);
+      w.u16(date.day);
+      w.u32(0);
+      w.u32(0xffffffff);
+      w.u32(0xffffffff);
+      w.u16(nameBytes.length);
+      w.u16(extra.length);
+      w.bytes(nameBytes);
+      w.bytes(extra);
+      return new Uint8Array(w.buffer);
+    }
+
+    function dataDescriptor(crc, size) {
+      const w = writer(24);
+      w.u32(0x08074b50);
+      w.u32(crc);
+      w.u64(BigInt(size));
+      w.u64(BigInt(size));
+      return new Uint8Array(w.buffer);
+    }
+
+    function centralHeader(entry) {
+      const date = dosDateTime(new Date(entry.file.lastModified || Date.now()));
+      const extra = zip64Extra([BigInt(entry.file.size), BigInt(entry.file.size), entry.offset]);
+      const w = writer(46 + entry.nameBytes.length + extra.length);
+      w.u32(0x02014b50);
+      w.u16(45);
+      w.u16(45);
+      w.u16(0x0808);
+      w.u16(0);
+      w.u16(date.time);
+      w.u16(date.day);
+      w.u32(entry.crc);
+      w.u32(0xffffffff);
+      w.u32(0xffffffff);
+      w.u16(entry.nameBytes.length);
+      w.u16(extra.length);
+      w.u16(0);
+      w.u16(0);
+      w.u16(0);
+      w.u32(0);
+      w.u32(0xffffffff);
+      w.bytes(entry.nameBytes);
+      w.bytes(extra);
+      return new Uint8Array(w.buffer);
+    }
+
+    function zip64EndRecord(entryCount, centralSize, centralOffset) {
+      const w = writer(56);
+      w.u32(0x06064b50);
+      w.u64(44n);
+      w.u16(45);
+      w.u16(45);
+      w.u32(0);
+      w.u32(0);
+      w.u64(BigInt(entryCount));
+      w.u64(BigInt(entryCount));
+      w.u64(centralSize);
+      w.u64(centralOffset);
+      return new Uint8Array(w.buffer);
+    }
+
+    function zip64Locator(zip64EndOffset) {
+      const w = writer(20);
+      w.u32(0x07064b50);
+      w.u32(0);
+      w.u64(zip64EndOffset);
+      w.u32(1);
+      return new Uint8Array(w.buffer);
+    }
+
+    function endRecord(entryCount) {
+      const w = writer(22);
+      w.u32(0x06054b50);
+      w.u16(0);
+      w.u16(0);
+      w.u16(Math.min(entryCount, 0xffff));
+      w.u16(Math.min(entryCount, 0xffff));
+      w.u32(0xffffffff);
+      w.u32(0xffffffff);
+      w.u16(0);
+      return new Uint8Array(w.buffer);
+    }
+
+    async function createZip(items, onProgress) {
+      const encoder = new TextEncoder();
+      const parts = [];
+      const entries = [];
+      let offset = 0n;
+
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        const safePath = item.path.replace(/\\/g, "/");
+        const nameBytes = encoder.encode(safePath);
+        const header = localHeader(nameBytes, item.file);
+        const crc = await crc32File(item.file);
+        const descriptor = dataDescriptor(crc, item.file.size);
+
+        parts.push(header, item.file, descriptor);
+        entries.push({
+          file: item.file,
+          nameBytes,
+          crc,
+          offset
+        });
+
+        offset += BigInt(header.length) + BigInt(item.file.size) + BigInt(descriptor.length);
+        onProgress(index + 1, items.length, basename(item.file));
+
+        if (index % 10 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+
+      const centralOffset = offset;
+      let centralSize = 0n;
+      for (const entry of entries) {
+        const header = centralHeader(entry);
+        parts.push(header);
+        centralSize += BigInt(header.length);
+      }
+
+      const zip64Offset = centralOffset + centralSize;
+      parts.push(zip64EndRecord(entries.length, centralSize, centralOffset));
+      parts.push(zip64Locator(zip64Offset));
+      parts.push(endRecord(entries.length));
+
+      return new Blob(parts, { type: "application/zip" });
+    }
+
+    function handleKeydown(event) {
+      const target = event.target;
+      const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+      if (isTyping) {
+        if (event.key === "Enter" && target === el.jumpInput) {
+          event.preventDefault();
+          jumpToInput();
+        }
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (key === "arrowleft") {
+        event.preventDefault();
+        move(-1);
+      } else if (key === "arrowright") {
+        event.preventDefault();
+        move(1);
+      } else if (key === "t") {
+        event.preventDefault();
+        mark("positive");
+      } else if (key === "f") {
+        event.preventDefault();
+        mark("negative");
+      } else if (key === "r") {
+        event.preventDefault();
+        mark("other");
+      }
+    }
+
+    el.folderInput.addEventListener("change", selectFolder);
+    el.jumpBtn.addEventListener("click", jumpToInput);
+    el.exportAllBtn.addEventListener("click", () => exportZip(""));
+    el.exportPositiveBtn.addEventListener("click", () => exportZip("positive"));
+    el.exportNegativeBtn.addEventListener("click", () => exportZip("negative"));
+    el.exportOtherBtn.addEventListener("click", () => exportZip("other"));
+    el.exportUnmarkedBtn.addEventListener("click", () => exportZip("unmarked"));
+    document.addEventListener("keydown", handleKeydown);
+
+    loadSavedState();
+    render();
+  </script>
+</body>
+</html>
